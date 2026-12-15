@@ -230,16 +230,16 @@ Commit the three earlier files into the repo (for example `docs/review/`) so the
 
 Fix in G1 (already approved; small amendments):
 
-- [ ] L1 `LineComment` ends at LF or EOF
-- [ ] L2 define `Digit`, `HexDigit`; lower-case prefixes only
-- [ ] L3 number + identifier characters is one malformed-literal token
-- [ ] L4 `WidthSuffix ::= 'u' Digit+`, no leading zero
-- [ ] L5 BOM, invalid UTF-8, lone CR, control characters, byte spans
-- [ ] L6 comment edge cases and `////`
-- [ ] L7 repair footnote and stub-list formatting in the source
-- [ ] L8 lexer emits trivia; filter before the parser
-- [ ] L9 pointed-error tokens; `<=`-as-assignment diagnostic
-- [ ] L10 big-integer literal values
+- [x] L1 `LineComment` ends at LF or EOF — **applied 2026-12-15** (G1.3 production amended; LF excluded from the comment token)
+- [x] L2 define `Digit`, `HexDigit`; lower-case prefixes only — **applied 2026-12-15** (G1.6 productions added; prefix case rule stated)
+- [x] L3 number + identifier characters is one malformed-literal token — **applied 2026-12-15** (G1.6 one-token-then-classify rule; `0o` bullet folded into it)
+- [x] L4 `WidthSuffix ::= 'u' Digit+`, no leading zero — **applied 2026-12-15** (as `'u' NonZeroDigit Digit*`, matching G2's `u[1-9][0-9]*`)
+- [x] L5 BOM, invalid UTF-8, lone CR, control characters, byte spans — **applied 2026-12-15** (leading BOM skipped, Rust-style; all five clauses stated in G1.1/G1.2). The lone-CR clause was superseded the same day: a bare CR is now a lexical error (C2 in `Martite-changes-review-2026-12-15.md`)
+- [x] L6 comment edge cases and `////` — **applied 2026-12-15** (Rust's rule: exactly `///` is doc, `////`+ ordinary; `/*/`, `/**/`, inert openers stated). The trailing-CR clause was retired the same day: a line comment never contains a CR (C1 in `Martite-changes-review-2026-12-15.md`)
+- [x] L7 repair footnote and stub-list formatting in the source — **done in the transcription** (recorded in the header of `Martite_kernel_grammar.md`); ticked 2026-12-15
+- [x] L8 lexer emits trivia; filter before the parser — **applied 2026-12-15** (G0 ground rule amended; G1.3 separator bullet updated)
+- [x] L9 pointed-error tokens; `<=`-as-assignment diagnostic — **applied 2026-12-15** (G1.7 habit-token list with canonical messages; G4 diagnostic note)
+- [x] L10 big-integer literal values — **applied 2026-12-15** (G1.6: values are arbitrary-precision end-to-end; cap stays a G2 check-phase limit)
 
 Decide before tagging v0.1:
 
@@ -247,7 +247,7 @@ Decide before tagging v0.1:
 - [x] K2 separate type and value namespaces: **decided 2026-12-14** — yes
 - [x] K3 reserved-word additions: **decided 2026-12-14** — `assert`, `extern`, `inout`, `inst`, `struct`, `type` added
 - [x] K3 `mem`: **decided 2026-12-14** — stays reserved, provisionally; revisit with the Stage 6 memory design (this reverses the doubt raised in section 4, K3)
-- [ ] K3 remaining candidates: `break`, `continue`, `super`, `Self`, `crate`; `bool` in the type namespace
+- [ ] K3 remaining candidates: `break`, `continue`, `super`, `Self`, `crate` — still open. `bool` in the type namespace: **settled 2026-12-15** by the uppercase rule for user-declared type-level names (C3 in the grammar spec's decision log), which reserves every lowercase type name
 - [x] K4 output-language reserved names: **decided 2026-12-14** — Verilog (IEEE 1364-2005) keywords only, rejected in name resolution; `begin_keywords` guard in emitted files
 - [x] K4 names differing only by case: **decided 2026-12-14** — rejected within a scope, in name resolution
 - [x] P2 `&&`/`||` on `bit`: **decided 2026-12-14** — in the kernel now; `bit`-only, non-short-circuit, below comparison
@@ -260,5 +260,6 @@ Decide before tagging v0.1:
 - [x] `init`: **decided 2026-12-14** — positional word, not reserved; a start value (`init` or `reset`) is still required on every register
 - [ ] P7 `entity`/`impl` rule; multi-file rule; top selection
 - [x] N name: **decided 2026-12-14** — Martite kept unless a better name turns up; binary is `martite` on every platform; `.mrt` and `_mrt_` unchanged
-- [ ] N claim `martite` on GitHub and crates.io (Bryan)
-- [ ] N crate prefix (`martite-*` proposed)
+- [x] N GitHub: the organisation is `martite-lang` and the repository is `martite-lang/martite` (the bare account name `martite` belongs to someone else, per `Martite-doc-consistency-notes.md` X7)
+- [ ] N crates.io: the name `martite` was **checked and is free as of 2026-12-15** (registry lookup, index and search all return nothing); not yet claimed. Plan, decided 2026-12-15: claim it with the first release that contains a working lexer (Bryan)
+- [x] N crate prefix: **decided 2026-12-15** — library crates `martite-*`; the command-line crate is plain `martite`
