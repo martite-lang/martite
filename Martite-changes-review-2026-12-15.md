@@ -2,7 +2,7 @@
 
 Reviewed: the printed diff `Martite_Spec_Changes.pdf` (11 pages), which changes `Martite_kernel_grammar.md` and `Martite-grammar-review.md`. Reviewed 2026-12-15.
 
-The diff has been applied to both files exactly as printed. Nothing below had been applied when this review was written; each item is a suggestion for you to accept or reject. C1–C5, C7 and the first point of C6 were accepted and applied later the same day (C3 in a different form; status notes under each). Only the second point of C6 is still open. IDs here use **C** so they do not collide with earlier ones.
+The diff has been applied to both files exactly as printed. Nothing below had been applied when this review was written; each item is a suggestion for you to accept or reject. C1–C7 were all accepted and applied later the same day (C3 in a different form; status notes under each). Nothing in this review is still open. IDs here use **C** so they do not collide with earlier ones.
 
 ## Verdict
 
@@ -66,7 +66,7 @@ The note says `name <= Expr ;` "parses as a comparison expression". The kernel h
 ### C6 — two points on the habit tokens
 
 - **Attributes.** The canonical message is "no attributes (`#`)". Attribute syntax is planned, so "not in the kernel" would match the neighbouring messages and not read as a permanent no. **Status: accepted and applied 2026-12-15** — the message is now "no attributes (`#`) in the kernel", decided together with the direction for silencing warnings (U4 in the grammar spec's decision log).
-- **Quotes.** With `"` as a single-character token, `"hello world"` produces several tokens and likely several errors, and any non-ASCII character inside adds a lexical error of its own. Consider lexing from a quote to the matching quote on the same line as one error token, so the user sees one message.
+- **Quotes.** With `"` as a single-character token, `"hello world"` produces several tokens and likely several errors, and any non-ASCII character inside adds a lexical error of its own. Consider lexing from a quote to the matching quote on the same line as one error token, so the user sees one message. **Status: accepted and applied 2026-12-15** — a double-quoted run is one token (G1.7), which also stops `//` or `/*` inside quotes from opening a comment. The single quote is unchanged.
 
 ### C7 — decision log order (cosmetic)
 

@@ -1,0 +1,14 @@
+// Free-running counter: no reset port. The register uses the `init` form:
+// it powers up at its declared value (bitstream INIT / GSR) and is never
+// reset. Exercises the resetless emission template (`reg r = INIT;` + bare
+// `r <= next;`).
+entity Freerun {
+    in  clk: clock,
+    out led: bit,
+}
+
+impl Freerun {
+    reg count: u27 init 0;
+    count.next = count + 1u27;
+    led = count[26];
+}

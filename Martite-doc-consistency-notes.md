@@ -45,6 +45,8 @@ MARTITE.md uses `mrt` as the binary and `mrt-*` as the crate prefix (§4.3, §6,
 
 §4.3 now says a shift amount is an elaboration-time constant in the kernel. §5.2 still lists `Shl|Shr` inside `Binop` with the rule `a.width == b.width == width`, which describes a variable shift by a same-width amount. With constant shifts, neither is needed in the kernel IR: lower them to `Slice`/`Concat` in the frontend, as `zext`/`trunc` already are, and reserve a separate shift node for Stage 6. The grammar's G3 should also say the right-hand side of a shift is a constant expression.
 
+**Status: resolved 2026-12-15.** `Shl`/`Shr` are removed from the kernel `Binop` list and constant shifts lower to `Slice`/`Concat` in the frontend (§5.2). The shift amount is a width-less elaboration-time integer, an amount at or above the operand's width is a compile error, and zero is legal (§4.3; grammar spec G3).
+
 ## X4 — literal widths
 
 The §4.3 rationale writes the accumulator idiom as `count + 1`. Both `blinky.mrt` and `freerun.mrt` write `count + 1u27`, and §13.3 (literal inference) is still open. Both spellings lex and parse identically, so the grammar freeze is unaffected, but the acceptance programs should show whichever form the type checker will accept as idiomatic.

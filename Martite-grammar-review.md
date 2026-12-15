@@ -247,7 +247,7 @@ Decide before tagging v0.1:
 - [x] K2 separate type and value namespaces: **decided 2026-12-14** — yes
 - [x] K3 reserved-word additions: **decided 2026-12-14** — `assert`, `extern`, `inout`, `inst`, `struct`, `type` added
 - [x] K3 `mem`: **decided 2026-12-14** — stays reserved, provisionally; revisit with the Stage 6 memory design (this reverses the doubt raised in section 4, K3)
-- [ ] K3 remaining candidates: `break`, `continue`, `super`, `Self`, `crate` — still open. `bool` in the type namespace: **settled 2026-12-15** by the uppercase rule for user-declared type-level names (C3 in the grammar spec's decision log), which reserves every lowercase type name
+- [x] K3 remaining candidates: `break`, `continue`, `super`, `Self`, `crate` — **decided 2026-12-15: all five reserved**. (The seven remaining Rust keywords were reserved the same day as "habit keywords", U5 in the grammar spec.) `bool` in the type namespace: **settled 2026-12-15** by the uppercase rule for user-declared type-level names (C3 in the grammar spec's decision log), which reserves every lowercase type name
 - [x] K4 output-language reserved names: **decided 2026-12-14** — Verilog (IEEE 1364-2005) keywords only, rejected in name resolution; `begin_keywords` guard in emitted files
 - [x] K4 names differing only by case: **decided 2026-12-14** — rejected within a scope, in name resolution
 - [x] P2 `&&`/`||` on `bit`: **decided 2026-12-14** — in the kernel now; `bit`-only, non-short-circuit, below comparison

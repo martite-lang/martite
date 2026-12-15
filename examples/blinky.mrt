@@ -1,0 +1,12 @@
+// Counter blinky: LED toggles at ~1 Hz from a 100 MHz clock.
+entity Blinky {
+    in  clk: clock,
+    in  rst: reset,
+    out led: bit,
+}
+
+impl Blinky {
+    reg count: u27 reset 0;
+    count.next = count + 1u27;
+    led = count[26];
+}

@@ -1,0 +1,15 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/martite-lang/martite"
+
+# When the `martite` command starts using the lexer, uncomment these two lines and
+# the matching line in crates/martite/Cargo.toml. They are commented out for now
+# because Cargo warns about a dependency that nothing uses.
+# [workspace.dependencies]
+# martite-syntax = { version = "0.0.1", path = "crates/martite-syntax" }

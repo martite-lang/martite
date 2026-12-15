@@ -2,6 +2,7 @@
 Transcribed from an iPhone scan of the printed design doc (Martite.pdf, 22 pages), 2026-12-15. The repeated page title on page 1 is omitted.
 Content change since the printout, decided 2026-12-15:
   - Reset is opt-in per register (B1 in Martite_kernel_grammar.md; X1 in Martite-doc-consistency-notes.md). Touches §4.4, §4.6, §4.7, §5.2, §8, §12, §13.2, §16; adds open question §13.10. Includes the rule that the power-on promise is a target capability (§4.4, §12), the planned unreset-state lint (§4.4), and the §10.1 sketch changed from `init` to `reset`.
+  - Shifts (X3 in Martite-doc-consistency-notes.md): §4.3 gains the three rules for the shift amount; §5.2 drops `Shl|Shr` from `Binop` and lowers constant shifts to `Slice`/`Concat`.
   - Licence decided: MIT OR Apache-2.0 (§13.12; §16 item 3 updated).
   - X2 and X6 in Martite-doc-consistency-notes.md: the binary is `martite` throughout, and the crates are `martite-*` with the command-line crate named `martite` (§6, §15); §8 and §12 gain the Verilog keyword guard and the name rules from K4.
   - Entity names must begin with an uppercase letter (C3 in the grammar spec): one bullet added to §4.6.
@@ -105,6 +106,9 @@ Binary arithmetic/logic requires **same-width operands**; result is the same wid
 - Intent is expressed by name, not by implicit width games (Stage 6): `a.addc(b) -> (uN, bit)`, widening `a.wadd(b) -> u(N+1)`, saturating `a.sadd(b)` — Martite's analog of Rust's `carrying_`/`checked_`/`saturating_` family.
 - The simulator grows an opt-in overflow lint (`martite sim --trap-overflow`) flagging any wrap at a bare `+`/`-`: Rust's "overflow visible in debug" ethos as a diagnostic, never a semantic fork between sim and silicon.
 - Shifts: `x << k` / `x >> k` keep `x`'s width, zero-fill; `k` is an elaboration-time constant in the kernel. Variable shifts are a Stage-6 feature (a barrel shifter should look like one).
+  - The shift amount is a plain integer, not a signal (decided 2026-12-15): it belongs to the elaboration phase, like the bounds in `x[11:4]`, so it has no width. In the kernel it is an unsuffixed integer literal; `x << 3u8` is an error ("a shift amount is a constant, not a signal"), and so is a signal there ("variable shifts are not in the kernel").
+  - Shifting by the operand's full width or more is a compile error: `x << 27` on a `u27` would clear every bit, which is a mistake, and with a constant amount it is always detectable. (Rust rejects `x << 8` on a `u8` the same way; Verilog silently yields zero.)
+  - Shifting by zero is legal and does nothing.
 - No `*` in the kernel. Multiplication lands later as widening `a.wmul(b) -> u(N+M)` first; a wrapping `*` operator only if real designs demand it.
 
 Rationale: zero surprise, zero implicit extension; the accumulator idiom (`count.next = count + 1`) stays clean; types don't change shape under re-parenthesization; lossless subtraction would require signed types the kernel doesn't have. Precedent: Clash wraps `Unsigned n` by default with named growing ops; SpinalHDL's `+` is same-width with `+^` to expand. Grow-by-one (Amaranth-style) was considered and rejected — see §13.1.
@@ -240,7 +244,7 @@ Const    { width, value }
 
 -- combinational --
 Unop     { op: Not, a }
-Binop    { op: And|Or|Xor|Add|Sub|Shl|Shr, a, b }    // a.width == b.width == width
+Binop    { op: And|Or|Xor|Add|Sub, a, b }            // a.width == b.width == width
 Cmp      { op: Eq|Ne|Lt|Le|Gt|Ge, a, b }             // -> width 1
 Mux      { sel, a, b }                               // sel: width 1
 Slice    { a, hi, lo }                               // constant bounds
@@ -257,6 +261,7 @@ Instance { entity, port_map: {port -> NodeId}, outputs exposed as nodes }
 Notes:
 
 - `zext`/`trunc` lower to `Concat` with `Const` zeros / `Slice` — they are frontend-level, not IR-level, concepts.
+- Constant shifts lower the same way (decided 2026-12-15): on a width-N operand, `x << k` is `Concat [ Slice { x, N-1-k, 0 }, Const { k, 0 } ]` and `x >> k` is `Concat [ Const { k, 0 }, Slice { x, N-1, k } ]`; a shift by zero is `x` itself. A constant shift is wiring, not logic, so the kernel IR has no shift node, and the simulator and backends never see one. A node for *variable* shifts is added with the feature in Stage 6; it will not share `Binop`'s same-width rule, because a shift amount is not the width of the value it shifts.
 - `DomainId` exists in the IR from day one (even while the language only allows one domain per entity). The IR is ahead of the language here on purpose: Stage-6 multi-domain support must not require an IR redesign. A domain is (clock, optional synchronous reset): reset *style* is a domain property; whether a register takes part is the per-`Reg` `resets` flag (§13.2).
 - Memories (`Mem` node with sync read/write ports) are specified when the language grows them (Stage 6) — but reserve the node now; BRAM inference from loose registers is exactly the vendor-synthesis guessing game we are trying to end.
 

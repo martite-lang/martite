@@ -1,0 +1,9 @@
+// Switch -> LED. Pure combinational. The "hello, world" of the toolchain.
+entity Top {
+    in  sw:  u4,
+    out led: u4,
+}
+
+impl Top {
+    led = sw;
+}

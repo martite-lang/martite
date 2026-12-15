@@ -20,6 +20,12 @@ Content changes decided 2026-12-15 (IDs from Martite-grammar-review.md):
   - L10, literal values are arbitrary-precision integers: touches G1.6 and the decision log; edits are marked "(L10)".
   - U2, bit is an alias for u1 (decided in session 2026-12-15; no review ID): touches G2.2 and the decision log; edits are marked "(U2)".
   - G2, drafted from the stub 2026-12-15: Type ::= Ident (K1), built-ins resolved in the type namespace, equality iff identical, checker rules listed in G2.3.
+  - U7, errors inside a token and the trailing backslash in a quoted run (decided in session 2026-12-15; no review ID): touches G1.1, G1.3, G1.7, G6.1 and the decision log; marked "(U7)".
+  - U6, three lexer points found while drafting G6 (bare `_` token; `$ @ \ backtick` as habit tokens; `1.5` diagnostic; decided in session, no review ID): touches G1.4, G1.6, G1.7, G6 and the decision log; marked "(U6)".
+  - G6 inventory drafted from the stub (token kinds, keyword table, scanning rules, open points); no new rules.
+  - C6 second half, quoted runs: touches G1.1, G1.2, G1.7 and the decision log; marked "(C6)".
+  - K3 closed (`break`, `continue`, `crate`, `Self`, `super` reserved) and U5 (habit keywords `async await dyn move mut ref static`; decided in session, no review ID): touch G1.5 and the decision log; marked "(K3)" / "(U5)".
+  - X3, shifts (ID from Martite-doc-consistency-notes.md): touches G3 and the decision log; marked "(X3)".
   - C4 (exactly one reset port; widths read without overflow), C5 (the `<=` note corrected) and C7 (decision log put in date order): touch G1.6, G2.2, G2.3, G4 and the decision log; marked "(C4)" / "(C5)".
   - C3, user-declared type-level names start uppercase (ID from Martite-changes-review-2026-12-15.md; adopted in a different form from the one proposed there): touches G1.4, G2.2, G2.3, G5 and the decision log; marked "(C3)".
   - U4, warning control direction, and the first half of C6 (the `#` message): touches G1.7, G4 and the decision log; marked "(U4)" / "(C6)".
@@ -29,7 +35,7 @@ Content changes decided 2026-12-15 (IDs from Martite-grammar-review.md):
 
 # Martite kernel grammar (working spec)
 
-Status: **draft — G0+G1 approved 2026-12-14 (G1.4/G1.5 amended the same day, K1); G2 drafted 2026-12-15 (U2: bit ≡ u1); G3-G6 stubs.** Companion to MARTITE.md §4 (kernel semantics) and §16.2 (grammar freeze). Freeze criterion: `passthrough.mrt`, `blinky.mrt`, and `freerun.mrt` derive token-by-token from this grammar; tag v0.1; grammar changes after that are versioned events.
+Status: **draft — G0+G1 approved 2026-12-14 (G1.4/G1.5 amended the same day, K1); G2 drafted 2026-12-15 (U2: bit ≡ u1); G6 inventory drafted 2026-12-15, not yet reviewed; G3-G5 and the G6 freeze pass are stubs.** Companion to MARTITE.md §4 (kernel semantics) and §16.2 (grammar freeze). Freeze criterion: `passthrough.mrt`, `blinky.mrt`, and `freerun.mrt` derive token-by-token from this grammar; tag v0.1; grammar changes after that are versioned events.
 
 ---
 
@@ -57,19 +63,19 @@ A?  A*  A+            optional / zero-or-more / one-or-more
 
 ### G1.1 Source encoding
 
-Source files are UTF-8. Outside comments, only ASCII is significant; any non-ASCII byte outside a comment is a lexical error. (Future string literals, if any, will revisit this.)
+Source files are UTF-8. Outside comments, only ASCII is significant; any non-ASCII byte outside a comment or a quoted run (G1.7) is a lexical error. (Future string literals, if any, will revisit this.)
 
 Rationale: identifiers must survive verbatim into emitted Verilog, Xilinx Design Constraints (XDC), and Integrated Logic Analyzer (ILA) probe lists (MARTITE.md §12). Verilog identifiers are ASCII; staying ASCII end-to-end makes name preservation a non-event.
 
 - **The lexer skips a leading BOM (L5).** A UTF-8 byte-order mark (`EF BB BF`, U+FEFF) at the very start of a file is decoded and discarded before lexing. Chosen deliberately (Rust's behavior, also GCC/Go): Windows tooling still writes BOMs, the mark carries no information in UTF-8, and the alternative is an "unexpected character" error at 1:1 pointing at an invisible character. Only the *leading* BOM is special — U+FEFF anywhere else is a plain non-ASCII error under the rule above. In a BOM'd file the first token begins at byte offset 3.
-- **Invalid UTF-8 is a lexical error anywhere in the file, including inside comments (L5).** Comments may contain non-ASCII text, but it must be well-formed UTF-8.
+- **Invalid UTF-8 is a lexical error anywhere in the file, including inside comments (L5).** Comments may contain non-ASCII text, but it must be well-formed UTF-8. Inside a comment or a quoted run the surrounding token stays whole and the error is reported against the bad bytes (U7); elsewhere the bad bytes are an error token of their own (G6.1).
 - **Spans are byte offsets (L5).** Display columns are the diagnostic renderer's job. This matters because comments can contain multi-byte characters — "column = bytes" and "column = characters" are different numbers there.
 
 ### G1.2 Whitespace
 
 Whitespace is space (U+0020, `' '`), horizontal tab (U+0009, `'\t'`), line feed (U+000A, `'\n'`), and carriage return (U+000D, `'\r'`) **only as the first half of a CR LF pair** (C2). Separators only with no significance beyond token boundaries. No line-continuation character exists.
 
-- Other control characters are **not** whitespace: form feed (U+000C) and vertical tab (U+000B) are lexical errors ("unexpected character"), never silently skipped. The same holds for every remaining control character — U+0000–U+001F apart from tab, LF and CR, and U+007F — outside comments (L5). CR has its own rule, below.
+- Other control characters are **not** whitespace: form feed (U+000C) and vertical tab (U+000B) are lexical errors ("unexpected character"), never silently skipped. The same holds for every remaining control character — U+0000–U+001F apart from tab, LF and CR, and U+007F — outside comments (L5) and quoted runs (G1.7). CR has its own rule, below.
 - CRLF lexes as whitespace like any other; for spans and diagnostics a CRLF pair counts as **one** line break, so error line numbers agree across platforms.
 - **A bare CR is a lexical error anywhere in the file, including inside comments (C2).** A bare CR is a CR not immediately followed by LF; the message is "bare carriage return; use LF or CRLF line endings". Only LF and CRLF break lines, and no other use of CR exists. Rationale: many editors display a bare CR as a line break, so under the earlier rule (L5: whitespace, but not a line break) the first `//` in a file with CR-only line endings silently commented out everything after it while such an editor showed live code. Making it an error also removes a case where the compiler and an editor would count lines differently. `CR CR LF` — a file converted to Windows line endings twice — is an error at the first CR. (Implementation note: report the bare-CR error once per file, at the first occurrence; a CR-only file would otherwise produce one error per line.)
 
@@ -82,7 +88,7 @@ BlockComment ::= '/*' ( any char | BlockComment )* '*/'     // nests
 
 - The terminating line break is **not** part of a line comment (L1, C1): the comment token ends before the first CR or LF — that is, before the whole line ending, whether LF or CRLF — and the line ending then lexes as ordinary whitespace (G1.2). A `//` comment on the last line of a file with no trailing newline is therefore legal — the comment ends at EOF. One production, no EOF special case, and the token text is identical whether the line ends in LF, CRLF, or EOF.
 - A line comment never contains a CR (C1). A CR that is not the start of a CRLF pair still ends the comment, and is then the bare-CR error of G1.2 (C2) — so a CR can never stretch a comment over text that an editor shows on the next line.
-- Inside a block comment a CRLF pair stays in the token text (the lexer is lossless, L8) and counts as one line break; a bare CR is the G1.2 error there too (C2).
+- Inside a block comment a CRLF pair stays in the token text (the lexer is lossless, L8) and counts as one line break; a bare CR is the G1.2 error there too (C2). The comment **stays one token** (U7): the error is reported against the CR's byte, alongside the token stream, and the comment still ends at its matching `*/`. A comment is never split around a bad byte.
 
 - Block comments **nest**[^1]: the lexer counts depth — each `/*` increments, each `*/` decrements, and the comment ends when depth returns to zero. `/* a /* b */ c */` is one comment. An unterminated block comment (EOF at depth > 0) is a lexical error reported at the **outermost** unclosed `/*` — where the runaway region began — not at EOF. (Implementation note: nesting is not a regular language; a regex-driven lexer such as `logos` needs a custom callback for the comment body.)
 - `///` and `//!` lex as ordinary line comments in the kernel but are **reserved as doc comments** (`///` documents the item that follows; `//!` the enclosing file/module): the lexer tags them so future tooling can consume them without a lexical change.
@@ -108,7 +114,7 @@ IdentCont  ::= IdentStart | '0'..'9'
   - A future VHDL backend handles VHDL keyword collisions itself (mangling internal names); it has no existing users to break.
 - **Case-only collisions (K4, decided 2026-12-14).** Two names in the same scope that differ only by letter case are an error — diagnosed in name resolution, pointing at both declarations. Identifiers are ASCII, so the comparison is plain ASCII case-folding. The scopes are: (1) entity names across the compilation unit (`Top` vs `TOP`), and (2) the names declared inside one entity — ports, `sig`s, `reg`s and instances (`count` vs `Count`). Types and values are separate namespaces and are not compared with each other. Identifiers stay case-sensitive: `Count` alone is a legal name, and a name that differs only by case from a Verilog keyword (`Wire`) is legal.
 - **User-declared type-level names start with an uppercase letter (C3, decided 2026-12-15).** An entity name — and, from Stage 6, the name of any user-defined type (enum, struct, alias) — must begin with `'A'..'Z'`. Anything else is an error, diagnosed in name resolution, not the lexer: "entity names start with an uppercase letter", with the capitalised name as the suggestion (`uart_rx` → `Uart_rx`). Only the first character is checked: `Uart_rx`, `UartRx` and `UART_RX` are all legal; `uart_rx` and `_Uart` are not. The purpose is reservation, not style: every built-in type name starts lowercase (`bit`, `clock`, `reset`, `uN`), so **every lowercase type name belongs to the language** and a future built-in (`iN`, `bool`, `usize`, …) can never collide with a user's name (G2.3). Value names — ports, `sig`s, `reg`s, instances — are unaffected and may be any case. **Planned lint/fmt item:** underscores versus CamelCase in these names is style, left to a later lint or `martite fmt`.
-- A bare `_` is not an identifier (reserved for future wildcard/match).
+- A bare `_` is not an identifier (reserved for future wildcard/match). It lexes as its own token (U6): after reading a maximal identifier, a result that is exactly `_` is the underscore token, which the parser rejects ("`_` is reserved"). Adopting it later is then non-breaking, as with the habit tokens (G1.7). Only the single character is special: `_x` and `__` are ordinary identifiers.
 - Built-in type names — `bit`, `clock`, `reset` and `uN` (`u1`, `u27`, …) — lex as ordinary identifiers; their recognition as types is name resolution's job (G2), so the lexer stays regular and errors like `u0` get a semantic-quality message. (K1: `bit`, `clock`, `reset` were kernel keywords before 2026-12-14.)
 - **Types and values are separate namespaces** (K1). A type appears only in type position (after `:` in a declaration or port), so the parser always knows which namespace a name belongs to. `in reset: reset`, `in clock: clock` and `sig u8: u4 = ...;` are all legal.
 - `next` and `init` are **not** keywords; they are positional words (K1). `count.next` is ordinary member syntax, and `init` / `reset` are recognised only in their one slot in a `reg` declaration (G4). Users may name a signal `next`, `init` or `reset`.
@@ -135,14 +141,23 @@ Keyword recognition is whole-identifier lookup: the lexer munches a maximal iden
 Reserved for the planned language (MARTITE.md §10) so claiming them later is not a breaking change:
 
 ```
-as   assert   const   domain   enum   extern   false   fn   for   inout
-inst   loop   match   mem   mod   pub   return   self   struct   trait
-true   type   unsafe   use   where   while
+as   assert   break   const   continue   crate   domain   enum   extern   false
+fn   for   inout   inst   loop   match   mem   mod   pub   return
+self   Self   struct   super   trait   true   type   unsafe   use   where
+while
 ```
 
-(K3, 2026-12-14: `assert`, `extern`, `inout`, `inst`, `struct`, `type` added.)
+(K3, 2026-12-14: `assert`, `extern`, `inout`, `inst`, `struct`, `type` added. K3, 2026-12-15: `break`, `continue`, `crate`, `Self`, `super` added — the first two belong with the elaboration loops, the other three with module paths.)
 
 `mem` is reserved **provisionally** (K3). It is needed only if memories become a third kind of declaration next to `sig` and `reg` (`mem ram: ...`). MARTITE.md §10 currently plans memories as a built-in type (`Mem<W, DEPTH>`), which needs no keyword; the two documents disagree and the memory design at Stage 6 settles it. If the built-in type wins, un-reserve `mem` in the same change — that breaks nothing.
+
+**Habit keywords — reserved, then rejected (U5).** Seven more words are reserved although no Martite construct uses or plans them. They are the remaining Rust keywords, whose concepts Martite deletes on purpose (MARTITE.md §2):
+
+```
+async   await   dyn   move   mut   ref   static
+```
+
+They are keywords for the same reason the habit tokens (G1.7, L9) are tokens: so the parser can reject them with a message that names the habit, instead of a vague "expected `=`" after `let mut`. Canonical messages: "Martite has no `mut`; a `sig` is defined once and a `reg` changes only through `.next`" — "no `ref` or `move`; a signal is a wire and can be read anywhere" — "Martite has no `static`; a `sig` or `reg` already exists for the whole life of the circuit" — "no `async`/`await`; every equation in an entity already runs at once, every clock cycle" — "no `dyn`; the circuit is fixed at elaboration". Two side benefits: a Rust-trained reader never meets `async` or `mut` used as a signal name, and Rust syntax highlighting — all that exists for `.mrt` files at first — colours these words correctly. This is a third class beside kernel keywords and words reserved for the planned language; it does not weaken the keyword rule (K1), which governs words Martite *uses*. Cost: `ref`, `async` and `static` are plausible hardware names; write `ref_clk`, `is_async`, `static_cfg`. Not reserved: Rust's own reserved-for-the-future words (`abstract`, `box`, `final`, `virtual`, `yield`, …) — nobody types them by habit, so reserving them would only take names away.
 
 Decision: reserve generously now. The cost of a reserved word is one renamed user signal today; the cost of un-reserving is zero; the cost of late reservation is breaking published code.
 
@@ -167,6 +182,7 @@ HexDigit    ::= Digit | 'a'..'f' | 'A'..'F'       // (L2)
 - **No octal.** `0o17` is one malformed-literal token by the rule above (L3) and is rejected in classification with a pointed message ("octal literals do not exist; use hex or binary"), not silently a decimal 0 followed by an identifier.
 - Leading-zero decimals (`007`) are legal and decimal — there is no C-style octal trap.
 - Width rules are semantic (MARTITE.md §4.5, §13.3): the lexer/parser accept any literal; fit-in-width and unambiguous-context checks happen in typecheck with proper spans. Suffix mismatch (`300u8`) is a typecheck error, not a parse error.
+- **Diagnostic to plan (U6): `1.5`.** The one-token rule catches `1e3` and `5abc`, but `1.5` lexes as integer literal, `.`, integer literal, and a generic parse error would not mention the real cause. When an integer literal is immediately followed by `.` and another integer literal, report "Martite has no floating-point literals". A parser diagnostic; the lexing is unchanged.
 - **Literal values are arbitrary-precision (L10).** The lexer produces a literal's value as a big integer, exact at any length — never a fixed-width machine type. Real designs routinely carry constants wider than any machine integer (256-bit keys, hash constants), and the width cap (2^16 bits, a G2 implementation limit diagnosed in check) bounds the worst case. The AST, IR `Const`, simulator and backends inherit the exact value; fit-into-declared-width stays a typecheck question. (Rust implementation note: `num-bigint` or equivalent.)
 
 ### G1.7 Operators and punctuation
@@ -190,10 +206,23 @@ Notes:
 **Habit tokens — recognized, then rejected (L9).** The lexer also recognizes tokens Martite does not (yet) use, so the parser can reject them with a message that names the habit instead of the lexer stuttering over "unexpected character" one character at a time:
 
 ```
-~   *   /   %   ?   ->   =>   ..   #   '   "
+~   *   /   %   ?   ->   =>   ..   #   '   $   @   \   `
 ```
 
-Canonical messages: "Martite has no `~`; bitwise NOT is `!`" — "no `*` in the kernel; multiplication arrives later as widening `a.wmul(b)` (MARTITE.md §4.3)" — "no `/` or `%` in the kernel" — "no `?:`; the mux expression is `if c { a } else { b }`" — "no `->`/`=>` in the kernel" — "no ranges; a slice is `x[hi:lo]`" — "no attributes (`#`) in the kernel" (C6: attributes are planned, so the message must not read as a permanent no) — "Martite has no character or string literals". Adopting any of these later is non-breaking at the token level: the token already exists, only the parser's answer changes.
+Canonical messages: "Martite has no `~`; bitwise NOT is `!`" — "no `*` in the kernel; multiplication arrives later as widening `a.wmul(b)` (MARTITE.md §4.3)" — "no `/` or `%` in the kernel" — "no `?:`; the mux expression is `if c { a } else { b }`" — "no `->`/`=>` in the kernel" — "no ranges; a slice is `x[hi:lo]`" — "no attributes (`#`) in the kernel" (C6: attributes are planned, so the message must not read as a permanent no) — "Martite has no character literals" (`'`). The last four are Verilog habits (U6): "Martite has no `$` system tasks (`$display`, `$finish`)" — "no `@` event controls; a `reg` updates on its entity's clock, with no sensitivity list" — "no `\` in Martite: no escaped identifiers and no line continuation" — "no `` ` `` directives or macros". With these, every printable ASCII character starts some token, so "unexpected character" is left for non-ASCII and control characters. (Inside a quoted run a backslash belongs to the run, below.) Adopting any of these later is non-breaking at the token level: the token already exists, only the parser's answer changes.
+
+**Quoted runs — one token, always rejected (C6).** A double quote does not lex as a single character. It begins a *quoted run*, which is one token:
+
+```
+QuotedRun ::= '"' ( '\' (any char except CR or LF)? | any char except '"', '\', CR or LF )* '"'?    // (U7)
+```
+
+- The run ends at the closing `"` on the same line. If the line (or the file) ends first, the run ends there, before the line ending, and is *unterminated*.
+- A backslash skips the next character, so `"say \"hi\""` is one run. No other escape is interpreted. A backslash takes the next character whenever there is one on the line; a backslash that is the last character on the line is simply part of the run (U7), so `"abc\` at the end of a line is one unterminated run, not a run followed by a stray `\` token.
+- **Nothing inside a run is interpreted.** `//` and `/*` are inert, so a quoted `"a // b"` or `"/* draft"` cannot open a comment that swallows the rest of the line or file; and non-ASCII text inside a run is not a separate error (it must still be valid UTF-8, G1.1). Conversely a `"` inside a comment is inert.
+- The parser rejects every quoted run: "Martite has no string literals" — or, unterminated, "unterminated string; Martite has no string literals". One mistake, one error, in the right place.
+- The single quote `'` is **not** part of this: it stays a one-character habit token, because MARTITE.md §10.5 plans domain names of the form `'clk100`.
+- Adopting string literals later (the `reason = "…"` field on attributes wants them, MARTITE.md §13.11) is then non-breaking at the token level, like the other habit tokens.
 
 ---
 
@@ -235,6 +264,7 @@ Type ::= Ident          // (K1)
 Open points for drafting:
 
 - Precedence/associativity: adopt Rust's table restricted to kernel ops (unary `!`; then `<< >>`; then `&`; then `^`; then `|`; then `+ -` — note Rust puts arithmetic *above* shifts; decide and freeze), or require parentheses between operator families (bitwise vs arith vs shift), which kills the Verilog precedence-trivia class entirely. Lean: required parens between families; comparisons non-associative.
+- Shifts (X3, decided 2026-12-15): in `Expr << k` and `Expr >> k` the right operand is an elaboration-time integer, not a circuit value — kernel: an unsuffixed integer literal. Checked later, not grammar: a suffixed literal or a signal as the amount is an error; an amount equal to or greater than the left operand's width is an error; zero is legal. The result has the left operand's width, zero-filled (MARTITE.md §4.3). Constant shifts have no IR node — they lower to slice and concatenation (MARTITE.md §5.2). Precedence of the shift operators is still open, above.
 - Logical operators (P2, decided 2026-12-14): `&&` binds looser than comparison and `||` looser than `&&`, so `state == 3 && count == 0` needs no parentheses. Operands must be `bit`. Still open: whether mixing `&&` and `||` in one expression requires parentheses (lean: yes, consistent with the family rule above), and a style rule or lint for `&` vs `&&` on `bit`, which mean the same.
 - `if cond { a } else { b }` as mux expression; `else` mandatory; braces mandatory; `else if` chaining allowed.
 - Concat `{a, b, c}` vs if-arm braces: brace-initial expressions are forbidden in condition position (Rust's struct-literal rule, same cure); parenthesize to use a concat as a condition.
@@ -271,10 +301,84 @@ Open points for drafting:
 - Source file ::= (EntityDecl | ImplDecl)* — multiple entities per file; no imports/modules in the kernel (single-file compilation unit; the multi-file story arrives with the package manager, MARTITE.md §2).
 - Entity/impl pairing in the same file required in kernel? (Lean: yes, adjacency convention; enforce in resolution, not grammar.)
 
-## G6. Token & keyword inventory; freeze — STUB
+## G6. Token & keyword inventory; freeze
 
-- Consolidated inventory auto-derivable from G1; re-list for the lexer implementer.
-- Freeze pass: hand-derivation of the three acceptance programs; then v0.1 tag recorded here and §16.2 checked off in MARTITE.md.
+Inventory drafted 2026-12-15 by consolidating G1 for the lexer implementer; not yet reviewed. It adds no rules — every line cites the section that decides it, and where this section and G1 disagree, G1 wins. The freeze pass (G6.5) is still a stub.
+
+### G6.1 Token kinds
+
+Every byte of a source file belongs to exactly one token (L8, G0) — apart from a leading byte-order mark, which is skipped before the first token (G1.1). The stream stays lossless for a broken file too. The lexer produces two things: the token stream and a list of error reports (U7). Most errors are tokens of their own (the Error rows below), each with a report. An error *inside* a comment or a quoted run — a bare CR in a block comment, invalid UTF-8 in either — leaves that token whole and adds a report pointing at the bad bytes. The two lists are separate for a second reason: the bare-CR report is issued once per file (G1.2), however many bare-CR tokens there are. Kind names here are descriptive, not a required API.
+
+| Class | Kind | Text | Decided in |
+|---|---|---|---|
+| Trivia | Whitespace | a run of space, tab, LF, CR LF | G1.2 |
+| Trivia | Line comment | `//` up to, not including, the line ending; tagged ordinary, item doc (exactly `///`), or file doc (`//!`) | G1.3 |
+| Trivia | Block comment | `/*` … `*/`, nesting by depth | G1.3 |
+| Name | Identifier | `IdentStart IdentCont*` that is not a keyword and not a bare `_` | G1.4 |
+| Name | Keyword | one of the 47 words in G6.2 | G1.5 |
+| Name | Underscore | a bare `_`; reserved, rejected by the parser | G1.4 (U6) |
+| Literal | Integer literal | arbitrary-precision value plus optional width suffix | G1.6 |
+| Operator | 16 tokens | `!  &  \|  ^  +  -  <<  >>  &&  \|\|  ==  !=  <  <=  >  >=` | G1.7 |
+| Structure | 12 tokens | `(  )  [  ]  {  }  ,  ;  :  ::  .  =` | G1.7 |
+| Habit | 14 tokens | `~  *  /  %  ?  ->  =>  ..  #  '  $  @  \`  and the backtick | G1.7 (L9, U6) |
+| Habit | Quoted run | `"` … `"` on one line | G1.7 (C6) |
+| Error | Malformed literal | a `Digit IdentCont*` run that is not a well-formed integer literal | G1.6 (L3) |
+| Error | Unterminated block comment | from the outermost unclosed `/*` to end of file | G1.3 |
+| Error | Bare carriage return | a CR not followed by LF | G1.2 (C2) |
+| Error | Invalid UTF-8 | a byte sequence that is not well-formed UTF-8, anywhere | G1.1 (L5) |
+| Error | Unexpected character | anything else: a non-ASCII character or a control character outside comments and quoted runs | G1.1, G1.2 |
+| End | End of file | — | — |
+
+The filter between lexer and parser drops the three trivia kinds (L8). The parser rejects the habit kinds with their canonical messages (G1.7).
+
+Every printable ASCII character starts some token (U6), so "unexpected character" can only be a non-ASCII or control character.
+
+### G6.2 Keyword table
+
+Whole-identifier lookup, case-sensitive (`Self` and `self` are different words), applied after a maximal identifier has been read (G1.5). 47 words in three classes:
+
+```
+kernel (9):                 else  entity  if  impl  in  let  out  reg  sig
+
+reserved for later (31):    as  assert  break  const  continue  crate  domain  enum  extern  false
+                            fn  for  inout  inst  loop  match  mem  mod  pub  return
+                            self  Self  struct  super  trait  true  type  unsafe  use  where
+                            while
+
+habit keywords (7):         async  await  dyn  move  mut  ref  static
+```
+
+Not keywords — these lex as identifiers (G1.4, G1.5):
+
+- Built-in type names `bit`, `clock`, `reset`, `uN`: recognized in name resolution, in type position (G2).
+- Positional words `next`, `init`, `reset`: recognized by the parser in one slot each (G4).
+- Names the checker rejects later: `_mrt…` (compiler-reserved), Verilog keywords used as user names (K4), entity names that do not start uppercase (C3).
+
+A bare `_` is reserved and is not an identifier; it is the underscore token (G1.4, U6).
+
+### G6.3 Scanning rules, in one place
+
+1. **File start.** A leading UTF-8 byte-order mark is skipped; the first token then begins at byte offset 3 (G1.1).
+2. **Longest match** decides every multi-character token (G0). The cases that matter: `//` and `/*` over `/`; `<<` and `<=` over `<`; `>>` and `>=` over `>`; `&&` over `&`; `||` over `|`; `==` and `=>` over `=`; `!=` over `!`; `->` over `-`; `::` over `:`; `..` over `.`.
+3. **At a digit:** read the maximal `Digit IdentCont*` run as one token, then classify it as an integer literal or a malformed literal (G1.6, L3).
+4. **At a letter or `_`:** read the maximal identifier, then classify it: exactly `_` is the underscore token (G1.4); a word in G6.2 is a keyword (G1.5); anything else is an identifier.
+5. **At `"`:** read a quoted run to the closing quote or the end of the line; nothing inside is interpreted (G1.7).
+6. **At `/*`:** count nesting depth; inside, `//` is inert. **At `//`:** read to the line ending; inside, `/*` and `"` are inert (G1.3).
+7. **Line endings:** LF and CR LF each count as one line break; a bare CR is an error, reported once per file (G1.2).
+8. **Spans** are byte offsets into the file; line and column for display are the diagnostic renderer's job (G1.1).
+
+### G6.4 Points settled while consolidating (U6, decided 2026-12-15)
+
+Writing this inventory turned up three gaps in G1. All three are decided and recorded where they belong:
+
+- **A bare `_` is its own token**, rejected by the parser (G1.4).
+- **`$`, `@`, `\` and the backtick are habit tokens** with messages aimed at Verilog habits (G1.7). Before this they were the only printable ASCII characters that started no token.
+- **`1.5` gets a planned diagnostic**, "Martite has no floating-point literals" (G1.6).
+
+### G6.5 Freeze pass — STUB
+
+- Hand-derivation of the three acceptance programs, token by token, from this grammar — plus the small extra program with a compound condition (P2).
+- Then the v0.1 tag is recorded here and §16.2 checked off in MARTITE.md.
 
 ---
 
@@ -314,5 +418,11 @@ Planned (documentation): a **rationale register** — a section or companion doc
 - 2026-12-15 (G1.7/G4, U4; C6 first half): how warnings are silenced. Direction: Rust-style attributes on the declaration — `#[allow(lint_name)]`, preferably `#[expect(lint_name)]` — arriving in Stage 6, not in the kernel; no grammar change now, and none of it is breaking later because `#`, `[`, `]`, `(`, `)` are already tokens. In the kernel the only control is per build (`--allow <lint>`, `--deny warnings`). Magic comments are ruled out: a comment never changes tool behaviour. A `reason = "…"` field waits for string literals. Consequence applied now: the canonical parser message for `#` changes from "no attributes (`#`)" to "no attributes (`#`) in the kernel" (the first half of C6 in `Martite-changes-review-2026-12-15.md`; its second half, lexing a quoted string as one error token, is still open). Recorded in MARTITE.md §13.11 and §10.8.
 - 2026-12-15 (G1.4/G2.3/G5, C3): entity names, and user-defined type names when they arrive, must begin with an uppercase letter — an error in name resolution otherwise. Every lowercase type name is thereby reserved to the language, so `iN`, `bool`, `usize` (already used in MARTITE.md §10.2) and any later built-in can be added without breaking user code. Only the first character is checked (`Uart_rx` is legal); CamelCase versus underscores is left to a later lint or `martite fmt`. Adopted in place of C3's proposal to reserve a list (`u[0-9]+`, `i[0-9]+`, `bool`): a list protects only the names someone thought of, and C3's premise that the kernel has no user-declared names of this kind overlooked entities — `entity bool { }` was legal. Also rejected: Rust's approach of letting user types shadow built-ins (checked with rustc 1.100: `struct i8 { v: u16 }` compiles with a style warning), because a width type must mean what it says. This settles the `bool` half of the open K3 item; `break`, `continue`, `super`, `Self`, `crate` remain open. Still open: which namespace entity names live in, and uppercase built-ins (`Mem`, `Sig`). All example entities in both documents already comply.
 - 2026-12-15 (G1.6/G2.2/G2.3/G4, C4/C5/C7): three small fixes from `Martite-changes-review-2026-12-15.md`. **C4:** an entity may have at most one `reset` port and needs exactly one if it declares a `reset`-form register (matching MARTITE.md §4.6); and a width, in a type or a literal suffix, is read without overflow and reported against the 2^16-bit cap however many digits it has. **C5:** the G4 note on `name <= Expr ;` said the statement "parses as a comparison expression"; the kernel has no expression statements, so it fails to parse at `<=` — the note and the planned diagnostic are unchanged otherwise (the L9 entry above keeps its original wording). **C7:** this log is now in date order — the 2026-12-14 `init` entry moved up to its day, and the entries added on 2026-12-15 after the G2 draft put in the order they were decided.
+- 2026-12-15 (G3, X3): shifts settled. The amount in `x << k` / `x >> k` is an elaboration-time integer with no width (kernel: an unsuffixed literal; a suffixed literal or a signal there is an error); an amount ≥ the operand's width is a compile error (as in Rust — rustc rejects `x << 8` on a `u8`; Verilog would silently give zero); zero is legal. In the IR, `Shl`/`Shr` leave the kernel `Binop` list, where the same-width rule described a variable shift the kernel does not have; constant shifts lower in the frontend to `Slice`/`Concat`, like `zext`/`trunc`. A variable-shift node arrives with the feature in Stage 6. MARTITE.md §4.3 and §5.2 updated. Shift precedence remains part of the open G3 precedence question.
+- 2026-12-15 (G1.5, K3 closed; U5): the reserved-word list is complete for the freeze. **K3:** `break`, `continue`, `crate`, `Self`, `super` join the words reserved for the planned language — `break`/`continue` with the already-reserved elaboration loops, the others with the already-reserved module-path words. This closes K3. **U5:** a third class, *habit keywords* — `async`, `await`, `dyn`, `move`, `mut`, `ref`, `static` — reserved although Martite deletes their concepts, so that the parser can reject them with pointed messages ("Martite has no `mut`; …"), by analogy with the habit tokens (L9). With these, every Rust strict keyword is either used, reserved for later, or a habit keyword; Rust's reserved-for-the-future words are deliberately left free. Accepted cost: `ref`, `async` and `static` are no longer available as signal names. Noted for Stage 6, not decided: wrapping existing Verilog modules will meet port names that are Martite keywords (`in` and `out` are common), which needs an escape such as Rust's raw identifiers (`r#in`).
+- 2026-12-15 (G1.7, C6 second half): a double quote begins a *quoted run* — one token up to the closing `"` on the same line, or to the end of the line if there is none; a backslash skips the next character; nothing inside is interpreted. The parser rejects the token with "Martite has no string literals". Replaces `"` as a single-character habit token (L9), under which the text between two quotes was lexed as code: `"a // b"` opened a line comment that swallowed the closing quote, `"/* draft"` opened a block comment that could swallow the rest of the file, and non-ASCII text inside quotes produced extra lexical errors. `'` is unchanged — it stays a single token for the planned `'clk100` domain names. G1.1 and G1.2 now exempt quoted runs, as they exempt comments. This completes C6.
+- 2026-12-15 (G6): token and keyword inventory drafted from the stub for the lexer implementer — a consolidation of G1 that adds no rules. Sixteen token kinds; 47 keywords in three classes (9 kernel, 31 reserved, 7 habit); the scanning rules gathered in one list. Three small gaps surfaced and are listed in G6.4, undecided: the token kind of a bare `_`; the four ASCII characters that start no token (`$`, `@`, `\`, backtick — all Verilog habits); and a diagnostic for `1.5`. The freeze pass remains a stub.
+- 2026-12-15 (G1.4/G1.6/G1.7/G6, U6): the three gaps found while drafting G6 are settled. A bare `_` lexes as its own underscore token, rejected by the parser, so adopting it as a wildcard later is non-breaking. `$`, `@`, `\` and the backtick become habit tokens with messages aimed at Verilog habits (system tasks, event controls, escaped identifiers and line continuation, directives) — L9 had covered only Rust and C habits; every printable ASCII character now starts some token. And the shape integer-literal `.` integer-literal (`1.5`) gets a planned parser diagnostic, "Martite has no floating-point literals". The inventory now has seventeen token kinds and fourteen single habit tokens. With this, nothing in G1 or G6.1–G6.4 is open; the lexer can be written against them.
+- 2026-12-15 (G1.1/G1.3/G1.7/G6.1, U7): two gaps found while writing lexer test cases (`docs/lexer-test-cases.md`). **Errors inside a token:** a bare CR in a block comment, or invalid UTF-8 in a comment or quoted run, leaves that token whole; the error is reported against the bad bytes in a list of error reports that the lexer produces beside the token stream. Rejected: splitting the comment around the bad byte, which would yield a comment that is not a comment. **Trailing backslash:** in a quoted run, a backslash that is the last character on the line is part of the run. The production written earlier the same day stopped the run before it, leaving a stray `\` token and two errors for one mistake. Also corrected in G6.1: a leading byte-order mark belongs to no token.
 - 2026-12-15 (naming): crate names decided. Library crates are prefixed `martite-*` (`martite-syntax`, `martite-ir`, …); the command-line crate is plain `martite`, so `cargo install martite` yields the `martite` binary. Closes the crate-prefix question left open in the 2026-12-14 naming entry. MARTITE.md §6 and §15 updated, along with every `mrt build`/`sim`/`emit` command there (X2 in `Martite-doc-consistency-notes.md`). Unchanged: the `.mrt` extension and the `_mrt_` generated-net prefix. Still to do: claim `martite` on GitHub and crates.io — a prefix gives no protection there, since crates.io has no namespaces.
 - 2026-12-15 (licence): the project is licensed `MIT OR Apache-2.0`. `LICENSE-MIT`, `LICENSE-APACHE` and a README section added; reasoning in MARTITE.md §13.12. Also decided: the `martite` name on crates.io (checked free this day) is claimed with the first release that contains a working lexer.
