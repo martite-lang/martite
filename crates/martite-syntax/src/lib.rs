@@ -28,6 +28,247 @@ enum DocTag {
     ItemDoc, // exactly `///`
 }
 
+/// Type of habit
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum HabitKind {
+    Arrow,
+    At,
+    Backslash,
+    Backtick,
+    Dollar,
+    DotDot,
+    FatArrow,
+    Hash,
+    Percent,
+    Question,
+    Quote,
+    Slash,
+    Star,
+    Tilde,
+}
+
+/// Keywords
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Keyword {
+    // kernel
+    Else,
+    Entity,
+    If,
+    Impl,
+    In,
+    Let,
+    Out,
+    Reg,
+    Sig,
+    // reserved for later
+    As,
+    Assert,
+    Break,
+    Const,
+    Continue,
+    Crate,
+    Domain,
+    Enum,
+    Extern,
+    False,
+    Fn,
+    For,
+    Inout,
+    Inst,
+    Loop,
+    Match,
+    Mem,
+    Mod,
+    Pub,
+    Return,
+    SelfType,
+    SelfValue,
+    Struct,
+    Super,
+    Trait,
+    True,
+    Type,
+    Unsafe,
+    Use,
+    Where,
+    While,
+    // Habit keywords
+    Async,
+    Await,
+    Dyn,
+    Move,
+    Mut,
+    Ref,
+    Static,
+}
+
+impl Keyword {
+    /// Every keyword, in the declaration order of the enum (G6.2: 9 kernel,
+    /// 31 reserved for later, 7 habit keywords).
+    const ALL: [Keyword; 47] = [
+        // kernel (9)
+        Keyword::Else,
+        Keyword::Entity,
+        Keyword::If,
+        Keyword::Impl,
+        Keyword::In,
+        Keyword::Let,
+        Keyword::Out,
+        Keyword::Reg,
+        Keyword::Sig,
+        // reserved for later (31)
+        Keyword::As,
+        Keyword::Assert,
+        Keyword::Break,
+        Keyword::Const,
+        Keyword::Continue,
+        Keyword::Crate,
+        Keyword::Domain,
+        Keyword::Enum,
+        Keyword::Extern,
+        Keyword::False,
+        Keyword::Fn,
+        Keyword::For,
+        Keyword::Inout,
+        Keyword::Inst,
+        Keyword::Loop,
+        Keyword::Match,
+        Keyword::Mem,
+        Keyword::Mod,
+        Keyword::Pub,
+        Keyword::Return,
+        Keyword::SelfType,
+        Keyword::SelfValue,
+        Keyword::Struct,
+        Keyword::Super,
+        Keyword::Trait,
+        Keyword::True,
+        Keyword::Type,
+        Keyword::Unsafe,
+        Keyword::Use,
+        Keyword::Where,
+        Keyword::While,
+        // habit keywords (7)
+        Keyword::Async,
+        Keyword::Await,
+        Keyword::Dyn,
+        Keyword::Move,
+        Keyword::Mut,
+        Keyword::Ref,
+        Keyword::Static,
+    ];
+
+    /// Check if word identifier is a keyword
+    fn lookup(word: &[u8]) -> Option<Keyword> {
+        match word {
+            // kernel (9)
+            b"else" => Some(Keyword::Else),
+            b"entity" => Some(Keyword::Entity),
+            b"if" => Some(Keyword::If),
+            b"impl" => Some(Keyword::Impl),
+            b"in" => Some(Keyword::In),
+            b"let" => Some(Keyword::Let),
+            b"out" => Some(Keyword::Out),
+            b"reg" => Some(Keyword::Reg),
+            b"sig" => Some(Keyword::Sig),
+            // reserved for later (31)
+            b"as" => Some(Keyword::As),
+            b"assert" => Some(Keyword::Assert),
+            b"break" => Some(Keyword::Break),
+            b"const" => Some(Keyword::Const),
+            b"continue" => Some(Keyword::Continue),
+            b"crate" => Some(Keyword::Crate),
+            b"domain" => Some(Keyword::Domain),
+            b"enum" => Some(Keyword::Enum),
+            b"extern" => Some(Keyword::Extern),
+            b"false" => Some(Keyword::False),
+            b"fn" => Some(Keyword::Fn),
+            b"for" => Some(Keyword::For),
+            b"inout" => Some(Keyword::Inout),
+            b"inst" => Some(Keyword::Inst),
+            b"loop" => Some(Keyword::Loop),
+            b"match" => Some(Keyword::Match),
+            b"mem" => Some(Keyword::Mem),
+            b"mod" => Some(Keyword::Mod),
+            b"pub" => Some(Keyword::Pub),
+            b"return" => Some(Keyword::Return),
+            b"self" => Some(Keyword::SelfValue),
+            b"Self" => Some(Keyword::SelfType),
+            b"struct" => Some(Keyword::Struct),
+            b"super" => Some(Keyword::Super),
+            b"trait" => Some(Keyword::Trait),
+            b"true" => Some(Keyword::True),
+            b"type" => Some(Keyword::Type),
+            b"unsafe" => Some(Keyword::Unsafe),
+            b"use" => Some(Keyword::Use),
+            b"where" => Some(Keyword::Where),
+            b"while" => Some(Keyword::While),
+            // habit keywords (7)
+            b"async" => Some(Keyword::Async),
+            b"await" => Some(Keyword::Await),
+            b"dyn" => Some(Keyword::Dyn),
+            b"move" => Some(Keyword::Move),
+            b"mut" => Some(Keyword::Mut),
+            b"ref" => Some(Keyword::Ref),
+            b"static" => Some(Keyword::Static),
+            // Otherwise
+            _ => None,
+        }
+    }
+
+    fn text(self) -> &'static str {
+        match self {
+            Keyword::As => "as",
+            Keyword::Assert => "assert",
+            Keyword::Async => "async",
+            Keyword::Await => "await",
+            Keyword::Break => "break",
+            Keyword::Const => "const",
+            Keyword::Continue => "continue",
+            Keyword::Crate => "crate",
+            Keyword::Domain => "domain",
+            Keyword::Dyn => "dyn",
+            Keyword::Else => "else",
+            Keyword::Entity => "entity",
+            Keyword::Enum => "enum",
+            Keyword::Extern => "extern",
+            Keyword::False => "false",
+            Keyword::Fn => "fn",
+            Keyword::For => "for",
+            Keyword::If => "if",
+            Keyword::Impl => "impl",
+            Keyword::In => "in",
+            Keyword::Inout => "inout",
+            Keyword::Inst => "inst",
+            Keyword::Let => "let",
+            Keyword::Loop => "loop",
+            Keyword::Match => "match",
+            Keyword::Mem => "mem",
+            Keyword::Mod => "mod",
+            Keyword::Move => "move",
+            Keyword::Mut => "mut",
+            Keyword::Out => "out",
+            Keyword::Pub => "pub",
+            Keyword::Ref => "ref",
+            Keyword::Reg => "reg",
+            Keyword::Return => "return",
+            Keyword::SelfValue => "self",
+            Keyword::SelfType => "Self",
+            Keyword::Sig => "sig",
+            Keyword::Static => "static",
+            Keyword::Struct => "struct",
+            Keyword::Super => "super",
+            Keyword::Trait => "trait",
+            Keyword::True => "true",
+            Keyword::Type => "type",
+            Keyword::Unsafe => "unsafe",
+            Keyword::Use => "use",
+            Keyword::Where => "where",
+            Keyword::While => "while",
+        }
+    }
+}
+
 struct LitInfo {
     value: BigUint,
     width: Option<u32>, // the `uN` suffix, if present
@@ -37,9 +278,15 @@ struct LitInfo {
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum TokenKind {
     BareCr,
+    BlockComment,
     Eof,
+    Habit(HabitKind),
+    Identifier,
     IntLit,
+    Keyword(Keyword),
     LineComment(DocTag),
+    Underscore,
+    UnterminatedBlockComment,
     Whitespace,
 }
 
@@ -125,11 +372,24 @@ impl<'src> Lexer<'src> {
         self.src.get(self.pos + offset).copied()
     }
 
+    /// Report a bare CR, subject to the once-per-file rule (J2)
+    fn report_bare_cr(&mut self, cr_start: usize) {
+        // bare CR
+        if !self.cr_reported {
+            self.out.push_error(LexError {
+                kind: LexErrorKind::BareCarriageReturn,
+                span: self.span_from(cr_start),
+            });
+            self.cr_reported = true;
+        }
+    }
+
     fn run(&mut self) {
         while let Some(b) = self.peek() {
             match b {
                 b' ' | b'\t' | b'\n' | b'\r' => self.scan_whitespace(),
-                //b'/' => self.scan_slash(), // line comment, block comment, or habit '/'
+                b'/' => self.scan_slash(), // line comment, block comment, or habit '/'
+                b'a'..=b'z' | b'A'..=b'Z' | b'_' => self.scan_ident(),
                 _ => self.scan_operator_or_other(),
             }
         }
@@ -145,8 +405,116 @@ impl<'src> Lexer<'src> {
         }
     }
 
+    fn scan_ident(&mut self) {
+        let start = self.pos;
+        self.pos += 1;
+
+        while let Some(b) = self.peek() {
+            match b {
+                b'a'..=b'z' | b'A'..=b'Z' | b'_' | b'0'..=b'9' => {
+                    self.pos += 1;
+                }
+                _ => {
+                    break;
+                }
+            }
+        }
+
+        let word = &self.src[start..self.pos];
+        let kind = match word {
+            b"_" => TokenKind::Underscore,
+            _ => Keyword::lookup(word).map_or(TokenKind::Identifier, TokenKind::Keyword),
+        };
+        self.out.push_token(kind, self.span_from(start));
+    }
+
     fn scan_operator_or_other(&mut self) {
         todo!()
+    }
+
+    fn scan_slash(&mut self) {
+        match self.peek_at(1) {
+            Some(b'*') => self.scan_block_comment(),
+            Some(b'/') => self.scan_line_comment(),
+            _ => {
+                // habit token '/'
+                let start = self.pos;
+                self.pos += 1;
+                self.out
+                    .push_token(TokenKind::Habit(HabitKind::Slash), self.span_from(start));
+            }
+        }
+    }
+
+    fn scan_block_comment(&mut self) {
+        let start = self.pos;
+        self.pos += 2;
+        let mut depth: usize = 1;
+
+        while let Some(b) = self.peek() {
+            match b {
+                b'/' if self.peek_at(1) == Some(b'*') => {
+                    // block comment start
+                    depth += 1;
+                    self.pos += 2;
+                }
+                b'*' if self.peek_at(1) == Some(b'/') => {
+                    // block comment end
+                    depth -= 1;
+                    self.pos += 2;
+                    if depth == 0 {
+                        self.out
+                            .push_token(TokenKind::BlockComment, self.span_from(start));
+                        return;
+                    }
+                }
+                b'\r' if self.peek_at(1) == Some(b'\n') => self.pos += 2, // CRLF
+                b'\r' => {
+                    // bare CR, advance pos and report once
+                    let cr_start = self.pos;
+                    self.pos += 1;
+                    self.report_bare_cr(cr_start);
+                }
+                _ => self.pos += 1,
+            }
+        }
+        // if reached here, block comment did not terminate correctly
+        self.out
+            .push_token(TokenKind::UnterminatedBlockComment, self.span_from(start));
+        self.out.push_error(LexError {
+            kind: LexErrorKind::UnterminatedBlockComment,
+            span: self.span_from(start),
+        });
+    }
+
+    fn scan_line_comment(&mut self) {
+        let start = self.pos;
+
+        // classify type
+        let doc_tag = match self.peek_at(2) {
+            Some(b'!') => {
+                self.pos += 3;
+                DocTag::FileDoc
+            }
+            Some(b'/') if self.peek_at(3) != Some(b'/') => {
+                self.pos += 3;
+                DocTag::ItemDoc
+            }
+            _ => {
+                self.pos += 2;
+                DocTag::Ordinary
+            }
+        };
+
+        // scan in comment until next character is None, \n or \r
+        while let Some(b) = self.peek() {
+            if matches!(b, b'\r' | b'\n') {
+                break;
+            }
+            self.pos += 1;
+        }
+        self.out
+            .push_token(TokenKind::LineComment(doc_tag), self.span_from(start));
     }
 
     fn scan_whitespace(&mut self) {
@@ -172,13 +540,7 @@ impl<'src> Lexer<'src> {
                         self.out
                             .push_token(TokenKind::BareCr, self.span_from(cr_start));
                         // push Error next if not already reported
-                        if !self.cr_reported {
-                            self.out.push_error(LexError {
-                                kind: LexErrorKind::BareCarriageReturn,
-                                span: self.span_from(cr_start),
-                            });
-                            self.cr_reported = true;
-                        }
+                        self.report_bare_cr(cr_start);
                         return;
                     }
                 }
@@ -290,18 +652,134 @@ mod tests {
         assert!(out.lit_map.is_empty());
     }
 
-    /// B1-adjacent: B1 proper needs identifiers
+    /// B1-exact
     #[test]
-    fn whitespace_space_only() {
-        let out = lex_checked(b" ");
+    fn identifiers_with_space() {
+        let out = lex_checked(b"a b");
         assert_eq!(
             token_kinds_spans(&out),
             vec![
-                (TokenKind::Whitespace, span(0, 1)),
-                (TokenKind::Eof, span(1, 1))
+                (TokenKind::Identifier, span(0, 1)),
+                (TokenKind::Whitespace, span(1, 2)),
+                (TokenKind::Identifier, span(2, 3)),
+                (TokenKind::Eof, span(3, 3))
             ]
         );
         assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// B2-exact
+    #[test]
+    fn identifiers_with_tab() {
+        let out = lex_checked(b"a\tb");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::Identifier, span(0, 1)),
+                (TokenKind::Whitespace, span(1, 2)),
+                (TokenKind::Identifier, span(2, 3)),
+                (TokenKind::Eof, span(3, 3))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// B3-exact
+    #[test]
+    fn identifiers_with_lf() {
+        let out = lex_checked(b"a\nb");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::Identifier, span(0, 1)),
+                (TokenKind::Whitespace, span(1, 2)),
+                (TokenKind::Identifier, span(2, 3)),
+                (TokenKind::Eof, span(3, 3))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// B4-exact
+    #[test]
+    fn identifiers_with_crlf() {
+        let out = lex_checked(b"a\r\nb");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::Identifier, span(0, 1)),
+                (TokenKind::Whitespace, span(1, 3)),
+                (TokenKind::Identifier, span(3, 4)),
+                (TokenKind::Eof, span(4, 4))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// B5 exact
+    #[test]
+    fn identifiers_with_barecr() {
+        let out = lex_checked(b"a\rb");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::Identifier, span(0, 1)),
+                (TokenKind::BareCr, span(1, 2)),
+                (TokenKind::Identifier, span(2, 3)),
+                (TokenKind::Eof, span(3, 3))
+            ]
+        );
+        assert_eq!(
+            error_kinds_spans(&out),
+            vec![(LexErrorKind::BareCarriageReturn, span(1, 2))]
+        );
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// B6 exact
+    #[test]
+    fn identifiers_barecr_crlf() {
+        let out = lex_checked(b"a\r\r\nb");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::Identifier, span(0, 1)),
+                (TokenKind::BareCr, span(1, 2)),
+                (TokenKind::Whitespace, span(2, 4)),
+                (TokenKind::Identifier, span(4, 5)),
+                (TokenKind::Eof, span(5, 5))
+            ]
+        );
+        assert_eq!(
+            error_kinds_spans(&out),
+            vec![(LexErrorKind::BareCarriageReturn, span(1, 2))]
+        );
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// B7 exact
+    #[test]
+    fn identifiers_two_barecr() {
+        let out = lex_checked(b"a\rb\rc");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::Identifier, span(0, 1)),
+                (TokenKind::BareCr, span(1, 2)),
+                (TokenKind::Identifier, span(2, 3)),
+                (TokenKind::BareCr, span(3, 4)),
+                (TokenKind::Identifier, span(4, 5)),
+                (TokenKind::Eof, span(5, 5))
+            ]
+        );
+        assert_eq!(
+            error_kinds_spans(&out),
+            vec![(LexErrorKind::BareCarriageReturn, span(1, 2))]
+        );
         assert!(out.lit_map.is_empty());
     }
 
@@ -317,24 +795,6 @@ mod tests {
             ]
         );
         assert!(out.errors.is_empty());
-        assert!(out.lit_map.is_empty());
-    }
-
-    /// B5 reduced: full form 'a␍b' needs identifiers
-    #[test]
-    fn barecr() {
-        let out = lex_checked(b"\r");
-        assert_eq!(
-            token_kinds_spans(&out),
-            vec![
-                (TokenKind::BareCr, span(0, 1)),
-                (TokenKind::Eof, span(1, 1))
-            ]
-        );
-        assert_eq!(
-            error_kinds_spans(&out),
-            vec![(LexErrorKind::BareCarriageReturn, span(0, 1))]
-        );
         assert!(out.lit_map.is_empty());
     }
 
@@ -427,5 +887,283 @@ mod tests {
             vec![(LexErrorKind::BareCarriageReturn, span(0, 1))]
         );
         assert!(out.lit_map.is_empty());
+    }
+
+    /// C1 exact
+    #[test]
+    fn line_comment() {
+        let out = lex_checked(b"// hello");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::LineComment(DocTag::Ordinary), span(0, 8)),
+                (TokenKind::Eof, span(8, 8))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// C5 exact
+    #[test]
+    fn line_comment_empty() {
+        let out = lex_checked(b"//");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::LineComment(DocTag::Ordinary), span(0, 2)),
+                (TokenKind::Eof, span(2, 2))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// C10 exact
+    #[test]
+    fn line_comment_itemdoc() {
+        let out = lex_checked(b"/// text");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::LineComment(DocTag::ItemDoc), span(0, 8)),
+                (TokenKind::Eof, span(8, 8))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// C11 exact
+    #[test]
+    fn line_comment_itemdoc_empty() {
+        let out = lex_checked(b"///");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::LineComment(DocTag::ItemDoc), span(0, 3)),
+                (TokenKind::Eof, span(3, 3))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// C12 exact
+    #[test]
+    fn line_comment_four_slashes() {
+        let out = lex_checked(b"//// divider");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::LineComment(DocTag::Ordinary), span(0, 12)),
+                (TokenKind::Eof, span(12, 12))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// C13 exact
+    #[test]
+    fn line_comment_filedoc() {
+        let out = lex_checked(b"//! text");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::LineComment(DocTag::FileDoc), span(0, 8)),
+                (TokenKind::Eof, span(8, 8))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// C14 exact
+    #[test]
+    fn line_comment_filedoc_empty() {
+        let out = lex_checked(b"//!");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::LineComment(DocTag::FileDoc), span(0, 3)),
+                (TokenKind::Eof, span(3, 3))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// C15 exact
+    #[test]
+    fn line_comment_filedoc_bangbang() {
+        let out = lex_checked(b"//!! text");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::LineComment(DocTag::FileDoc), span(0, 9)),
+                (TokenKind::Eof, span(9, 9))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// C16 exact
+    #[test]
+    fn line_comment_ordinary() {
+        let out = lex_checked(b"// text");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::LineComment(DocTag::Ordinary), span(0, 7)),
+                (TokenKind::Eof, span(7, 7))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// C17 exact
+    #[test]
+    fn block_comment() {
+        let out = lex_checked(b"/* a */");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::BlockComment, span(0, 7)),
+                (TokenKind::Eof, span(7, 7))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// C18 exact
+    #[test]
+    fn empty_block_comment() {
+        let out = lex_checked(b"/**/");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::BlockComment, span(0, 4)),
+                (TokenKind::Eof, span(4, 4))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// C19 exact
+    #[test]
+    fn block_comment_of_asterisk() {
+        let out = lex_checked(b"/***/");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::BlockComment, span(0, 5)),
+                (TokenKind::Eof, span(5, 5))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// C20 exact
+    #[test]
+    fn nested_block_comment() {
+        let out = lex_checked(b"/* a /* b */ c */");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::BlockComment, span(0, 17)),
+                (TokenKind::Eof, span(17, 17))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// C21 exact
+    #[test]
+    fn unterminated_block_comment() {
+        let out = lex_checked(b"/* a /* b */ c");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::UnterminatedBlockComment, span(0, 14)),
+                (TokenKind::Eof, span(14, 14))
+            ]
+        );
+        assert_eq!(
+            error_kinds_spans(&out),
+            vec![(LexErrorKind::UnterminatedBlockComment, span(0, 14))]
+        );
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// D2
+    #[test]
+    fn identifiers() {
+        for src in [&b"_x"[..], b"__", b"x1", b"a_b_c", b"X"] {
+            let out = lex_checked(src);
+            assert_eq!(
+                token_kinds_spans(&out),
+                vec![
+                    (TokenKind::Identifier, span(0, src.len() as u32)),
+                    (TokenKind::Eof, span(src.len() as u32, src.len() as u32))
+                ],
+                "input: {}",
+                String::from_utf8_lossy(src),
+            );
+            assert!(out.errors.is_empty());
+            assert!(out.lit_map.is_empty());
+        }
+    }
+
+    /// D3 exact
+    #[test]
+    fn underscore() {
+        let out = lex_checked(b"_");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::Underscore, span(0, 1)),
+                (TokenKind::Eof, span(1, 1))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// D4 exact
+    #[test]
+    fn underscores_with_space() {
+        let out = lex_checked(b"_ _");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::Underscore, span(0, 1)),
+                (TokenKind::Whitespace, span(1, 2)),
+                (TokenKind::Underscore, span(2, 3)),
+                (TokenKind::Eof, span(3, 3))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// D10
+    #[test]
+    fn keyword_table_check() {
+        for kw in Keyword::ALL {
+            assert_eq!(
+                Keyword::lookup(kw.text().as_bytes()),
+                Some(kw),
+                "keyword {:?} / {:?} does not round-trip",
+                kw,
+                kw.text(),
+            );
+        }
     }
 }

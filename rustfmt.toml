@@ -1,0 +1,2 @@
+# Add the following line when this feature moves from nightly to stable
+#imports_granularity = "Crate"
