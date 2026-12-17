@@ -81,8 +81,8 @@ enum Keyword {
     Mod,
     Pub,
     Return,
-    SelfType,
     SelfValue,
+    SelfType,
     Struct,
     Super,
     Trait,
@@ -99,13 +99,13 @@ enum Keyword {
     Move,
     Mut,
     Ref,
-    Static,
+    Static, // if you add anything after Static you MUST update ALL and its length!
 }
 
 impl Keyword {
     /// Every keyword, in the declaration order of the enum (G6.2: 9 kernel,
     /// 31 reserved for later, 7 habit keywords).
-    const ALL: [Keyword; 47] = [
+    const ALL: [Keyword; Keyword::Static as usize + 1] = [
         // kernel (9)
         Keyword::Else,
         Keyword::Entity,
@@ -137,8 +137,8 @@ impl Keyword {
         Keyword::Mod,
         Keyword::Pub,
         Keyword::Return,
-        Keyword::SelfType,
         Keyword::SelfValue,
+        Keyword::SelfType,
         Keyword::Struct,
         Keyword::Super,
         Keyword::Trait,
@@ -155,7 +155,7 @@ impl Keyword {
         Keyword::Move,
         Keyword::Mut,
         Keyword::Ref,
-        Keyword::Static,
+        Keyword::Static, // if you add anything after Static you MUST update the ALL length above!
     ];
 
     /// Check if word identifier is a keyword
@@ -904,6 +904,60 @@ mod tests {
         assert!(out.lit_map.is_empty());
     }
 
+    /// C2 exact
+    #[test]
+    fn line_comment_lf_identifier() {
+        let out = lex_checked(b"// hello\nx");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::LineComment(DocTag::Ordinary), span(0, 8)),
+                (TokenKind::Whitespace, span(8, 9)),
+                (TokenKind::Identifier, span(9, 10)),
+                (TokenKind::Eof, span(10, 10))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// C3 exact
+    #[test]
+    fn line_comment_crlf_identifier() {
+        let out = lex_checked(b"// hello\r\nx");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::LineComment(DocTag::Ordinary), span(0, 8)),
+                (TokenKind::Whitespace, span(8, 10)),
+                (TokenKind::Identifier, span(10, 11)),
+                (TokenKind::Eof, span(11, 11))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// C4 exact
+    #[test]
+    fn line_comment_barecr_identifier() {
+        let out = lex_checked(b"// a\rx");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::LineComment(DocTag::Ordinary), span(0, 4)),
+                (TokenKind::BareCr, span(4, 5)),
+                (TokenKind::Identifier, span(5, 6)),
+                (TokenKind::Eof, span(6, 6))
+            ]
+        );
+        assert_eq!(
+            error_kinds_spans(&out),
+            vec![(LexErrorKind::BareCarriageReturn, span(4, 5))]
+        );
+        assert!(out.lit_map.is_empty());
+    }
+
     /// C5 exact
     #[test]
     fn line_comment_empty() {
@@ -1102,6 +1156,54 @@ mod tests {
         assert!(out.lit_map.is_empty());
     }
 
+    /// C31 exact
+    #[test]
+    fn block_comment_with_crlf() {
+        let out = lex_checked(b"/* one\r\ntwo */");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::BlockComment, span(0, 14)),
+                (TokenKind::Eof, span(14, 14))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// C32 exact
+    #[test]
+    fn block_comment_with_nonascii() {
+        let out = lex_checked("/* café */".as_bytes());
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::BlockComment, span(0, 11)),
+                (TokenKind::Eof, span(11, 11))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
+    }
+
+    /// C33 exact
+    #[test]
+    fn block_comment_with_barecr() {
+        let out = lex_checked(b"/* a\rb */");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::BlockComment, span(0, 9)),
+                (TokenKind::Eof, span(9, 9))
+            ]
+        );
+        assert_eq!(
+            error_kinds_spans(&out),
+            vec![(LexErrorKind::BareCarriageReturn, span(4, 5))]
+        );
+        assert!(out.lit_map.is_empty());
+    }
+
     /// D2
     #[test]
     fn identifiers() {
@@ -1154,16 +1256,101 @@ mod tests {
     }
 
     /// D10
+    ///
+    /// The code Keyword set is exactly the 47 words of G6.2.
+    /// Set equality needs both directions, hence two loops
+    ///
+    /// The first loop walks the code's keywords and checks each against the spec
+    ///
+    /// The second loop walks the spec's words and checks each lexes as a keyword.
     #[test]
     fn keyword_table_check() {
-        for kw in Keyword::ALL {
+        // Typed in from G6.2, not derived from the code, so the test has an
+        // independent source. Laid out row for row so the two can be
+        // compared by eye.
+        #[rustfmt::skip]
+        const SPEC_WORDS: [&str; 47] = [
+            // kernel (9)
+            "else", "entity", "if", "impl", "in", "let", "out", "reg", "sig",
+            // reserved for later (31)
+            "as", "assert", "break", "const", "continue", "crate", "domain", "enum", "extern", "false",
+            "fn", "for", "inout", "inst", "loop", "match", "mem", "mod", "pub", "return",
+            "self", "Self", "struct", "super", "trait", "true", "type", "unsafe", "use", "where",
+            "while",
+            // habit keywords (7)
+            "async", "await", "dyn", "move", "mut", "ref", "static",
+        ];
+
+        // Same count on both sides: catches a word added to the spec list but not to ALL.
+        assert_eq!(SPEC_WORDS.len(), Keyword::ALL.len());
+
+        for (index, kw) in Keyword::ALL.into_iter().enumerate() {
+            // Code -> spec: ALL[i] is spelled as the i-th word of G6.2, so the
+            // code has the same words in the same order as the spec.
             assert_eq!(
-                Keyword::lookup(kw.text().as_bytes()),
+                kw.text(),
+                SPEC_WORDS[index],
+                "Keyword::ALL[{index}] is not word {index} of G6.2"
+            );
+            // ALL[i] is the i-th enum variant. This rules out a duplicated or skipped
+            // entry in ALL, which the compiler does not check.
+            assert_eq!(
+                kw as usize, index,
+                "Keyword::ALL[{index}] is {kw:?}, out of declaration order"
+            );
+            // `text` and `lookup` agree: a keyword's spelling looks up to the same keyword.
+            let src = kw.text().as_bytes();
+            let len = src.len() as u32;
+            assert_eq!(
+                Keyword::lookup(src),
                 Some(kw),
                 "keyword {:?} / {:?} does not round-trip",
                 kw,
                 kw.text(),
             );
+            // The spelling goes through the real lexer and comes out as one keyword
+            // token covering the whole word.
+            let out = lex_checked(src);
+            assert_eq!(
+                token_kinds_spans(&out),
+                vec![
+                    (TokenKind::Keyword(kw), span(0, len)),
+                    (TokenKind::Eof, span(len, len))
+                ],
+                "input: {kw:?}"
+            );
+            assert!(out.errors.is_empty());
+            assert!(out.lit_map.is_empty());
         }
+
+        // Spec -> code: every spec word lexes as a keyword...
+        for word in SPEC_WORDS {
+            let src = word.as_bytes();
+            let out = lex_checked(src);
+            let TokenKind::Keyword(k) = out.tokens[0].kind else {
+                panic!("{word:?} did not lex as a keyword: {:?}", out.tokens[0]);
+            };
+            // ...and as the keyword with exactly that spelling, not some other keyword.
+            assert_eq!(k.text(), word);
+            assert!(out.errors.is_empty());
+            assert!(out.lit_map.is_empty());
+        }
+    }
+
+    /// F15
+    #[test]
+    fn habit_token_slash() {
+        let out = lex_checked(b"a/b");
+        assert_eq!(
+            token_kinds_spans(&out),
+            vec![
+                (TokenKind::Identifier, span(0, 1)),
+                (TokenKind::Habit(HabitKind::Slash), span(1, 2)),
+                (TokenKind::Identifier, span(2, 3)),
+                (TokenKind::Eof, span(3, 3))
+            ]
+        );
+        assert!(out.errors.is_empty());
+        assert!(out.lit_map.is_empty());
     }
 }
